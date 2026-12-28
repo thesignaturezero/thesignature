@@ -1,2 +1,0 @@
-# thesignature
-The Signature
