@@ -39,7 +39,12 @@ function addMessage(text, who) {
   messages.scrollTop = messages.scrollHeight;
 }
 function normalize(text) {
-  return text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+  // Treat common apostrophe contractions as ordinary words (e.g. "it's" -> "it is").
+  return text.toLowerCase()
+    .replace(/\b(it|that|this|what|who|there)'s\b/g, "$1 is")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
 }
 function parseCatalogue(text) {
   return text.split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith("#")).map(line => {
@@ -76,6 +81,14 @@ function findProduct(text) {
   const contained = products.filter(p => p.normalized.includes(query) || query.includes(p.normalized));
   if (contained.length === 1) return contained[0];
   const qTokens = [...new Set(query.split(" "))];
+
+  // If every search word appears in exactly one product name, accept that match.
+  // This allows "Permanent Marker" to match "Permanent Marker (big) (black)".
+  const fullTokenMatches = products.filter(p => qTokens.every(t => p.tokens.includes(t)));
+  if (fullTokenMatches.length === 1) return fullTokenMatches[0];
+  // If several products contain all the search words, don't guess between variants.
+  if (fullTokenMatches.length > 1) return null;
+
   const ranked = products.map(p => {
     const matched = qTokens.filter(t => p.tokens.includes(t)).length;
     const coverage = matched / qTokens.length;
