@@ -29,6 +29,7 @@
     .icon svg { width:21px; height:21px; fill:currentColor; }
     .google { background:#e94235 } .instagram { background:#d62976 } .facebook { background:#1877f2 }
     .youtube { background:#e62117 } .whatsapp { background:#20bd69 } .email { background:#08747a } .maps { background:#4285f4 }
+    .product { background:#08747a }
     .arrow { margin-left:auto; color:#9aabad; font-size:20px; font-weight:400; }
     .note { color:var(--muted); text-align:center; font-size:12px; line-height:1.5; margin:17px 8px 2px; }
     footer { text-align:center; color:#d8eeee; font-size:11px; margin-top:22px; }
@@ -42,8 +43,8 @@
       <img class="header-brand" src="The_Signature.jpeg" alt="The Signature">
       <div class="categories">
         <p>Stationery· Project Supplies· Printing· Xerox</p>
-		<p>Fancy Items· Toys· Fashion Jewelry</p>
-        <p>Resin Clocks & Keychains· Customized Gifts</p>
+        <p>Fancy Items· Toys· Fashion Jewelry</p>
+        <p>Resin Clocks &amp; Keychains· Customized Gifts</p>
       </div>
     </header>
     <section class="panel" aria-label="Connect with The Signature">
@@ -54,15 +55,13 @@
     <footer>© <span id="year"></span> The Signature</footer>
   </main>
 <script>
-/*
-  THE SIGNATURE LINKS.
-  To change a destination later, edit its URL below.
-*/
+/* THE SIGNATURE LINKS. Change a destination here when required. */
 const destinations = [
   { label: "Review us on Google", url: "", style: "google", icon: "★" },
   { label: "Follow us on Instagram", url: "", style: "instagram", icon: "◎" },
   { label: "Like us on Facebook", url: "", style: "facebook", icon: "f" },
   { label: "Subscribe on YouTube", url: "", style: "youtube", icon: "▶" },
+  { label: "Check Product Availability", url: "product-assistant.html", style: "product", icon: "⌕" },
   { label: "Chat with The Signature..", url: "https://wa.me/918925369122", style: "whatsapp", icon: "◔" },
   { label: "Call The Signature", url: "tel:+918925369122", style: "email", icon: "☎" },
   { label: "Email The Signature", url: "mailto:thesignaturezero@gmail.com", style: "email", icon: "✉" },
