@@ -20,7 +20,7 @@ header{background:var(--teal);color:#fff;padding:19px 20px}header h1{font-size:2
 <header><a class="back" href="index.html">← Back to The Signature</a><h1>The Signature – Product Assistant</h1><p>Ask us about product availability and prices.</p><div id="status">Loading product catalogue…</div></header>
 <main class="messages" id="messages" aria-live="polite"></main>
 <form class="composer" id="chatForm"><input id="question" type="text" placeholder="Type your product enquiry…" autocomplete="off" aria-label="Your product enquiry"><button type="submit" aria-label="Send">➤</button></form>
-<p class="hint">Prices are shared only when you ask for them.</p>
+<p class="hint">Thank you for using The Signature Product Assistant!</p>
 </div>
 <script>
 // The catalogue is a public text file in this GitHub Pages repository.
@@ -57,8 +57,8 @@ async function loadCatalogue() {
     if (!response.ok) throw new Error("HTTP " + response.status);
     products = parseCatalogue(await response.text());
     catalogueReady = true;
-    statusEl.textContent = products.length + " products loaded";
-    addMessage("Assalamualaikum! Welcome to The Signature. Please tell me which product you are looking for.", "bot");
+    <!--statusEl.textContent = products.length + " products loaded";-->
+    addMessage("Welcome to The Signature. Please tell us which product you are looking for.", "bot");
   } catch (error) {
     statusEl.textContent = "Catalogue could not be loaded";
     addMessage("Sorry, I cannot access our product catalogue right now. Please try again later or contact The Signature on WhatsApp.", "bot");
@@ -107,7 +107,7 @@ function replyTo(text) {
     const q = productQuery(text);
     if (!q && lastProduct && priceAsked) product = lastProduct;
     else {
-      addMessage("I couldn't find that product in our current catalogue. It is therefore marked as unavailable. Please check the product name or try another description.", "bot");
+      addMessage("I couldn't find that product in our current catalogue. Please check the spelling of the product name or description and try again.", "bot");
       return;
     }
   }
