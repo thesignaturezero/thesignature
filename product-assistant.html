@@ -39,12 +39,9 @@ function addMessage(text, who) {
   messages.scrollTop = messages.scrollHeight;
 }
 function normalize(text) {
-  // Treat common apostrophe contractions as ordinary words (e.g. "it's" -> "it is").
   return text.toLowerCase()
-    .replace(/\b(it|that|this|what|who|there)'s\b/g, "$1 is")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim()
-    .replace(/\s+/g, " ");
+    .replace(/\b(it|that|what|who|where|when|how|there|here|i|you|we|they|he|she)'(s|re|ve|ll|d|m)\b/g, "$1 $2")
+    .replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
 }
 function parseCatalogue(text) {
   return text.split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith("#")).map(line => {
@@ -62,7 +59,7 @@ async function loadCatalogue() {
     if (!response.ok) throw new Error("HTTP " + response.status);
     products = parseCatalogue(await response.text());
     catalogueReady = true;
-    <!--statusEl.textContent = products.length + " products loaded";-->
+    // Product count is intentionally hidden from customers.
     addMessage("Welcome to The Signature. Please tell us which product you are looking for.", "bot");
   } catch (error) {
     statusEl.textContent = "Catalogue could not be loaded";
@@ -75,29 +72,37 @@ function productQuery(text) {
 }
 function findProduct(text) {
   const query = productQuery(text);
-  if (!query) return null;
-  const exact = products.find(p => p.normalized === query);
-  if (exact) return exact;
-  const contained = products.filter(p => p.normalized.includes(query) || query.includes(p.normalized));
-  if (contained.length === 1) return contained[0];
-  const qTokens = [...new Set(query.split(" "))];
+  if (!query) return { product: null, matches: [] };
 
-  // If every search word appears in exactly one product name, accept that match.
-  // This allows "Permanent Marker" to match "Permanent Marker (big) (black)".
-  const fullTokenMatches = products.filter(p => qTokens.every(t => p.tokens.includes(t)));
-  if (fullTokenMatches.length === 1) return fullTokenMatches[0];
-  // If several products contain all the search words, don't guess between variants.
-  if (fullTokenMatches.length > 1) return null;
+  const qTokens = [...new Set(query.split(" ").filter(Boolean))];
 
+  const exact = products.filter(p => p.normalized === query);
+  if (exact.length === 1) return { product: exact[0], matches: [] };
+  if (exact.length > 1) return { product: null, matches: exact };
+
+  // Require all search words to match; if several products qualify, ask the customer.
+  const allWordsMatch = products.filter(p =>
+    qTokens.every(token => p.tokens.includes(token))
+  );
+  if (allWordsMatch.length === 1) return { product: allWordsMatch[0], matches: [] };
+  if (allWordsMatch.length > 1) return { product: null, matches: allWordsMatch };
+
+  // Tolerant fallback for queries containing extra or missing words.
   const ranked = products.map(p => {
     const matched = qTokens.filter(t => p.tokens.includes(t)).length;
     const coverage = matched / qTokens.length;
     const precision = matched / Math.max(p.tokens.length, 1);
     return { product: p, score: coverage * 0.75 + precision * 0.25, matched };
   }).filter(x => x.matched > 0).sort((a,b) => b.score - a.score);
-  if (!ranked.length || ranked[0].score < 0.58) return null;
-  if (ranked.length > 1 && ranked[0].score === ranked[1].score && ranked[0].product.name !== ranked[1].product.name) return null;
-  return ranked[0].product;
+
+  if (!ranked.length || ranked[0].score < 0.58) return { product: null, matches: [] };
+
+  const tied = ranked.filter(x =>
+    Math.abs(x.score - ranked[0].score) < 0.000001
+  ).map(x => x.product);
+
+  if (tied.length > 1) return { product: null, matches: tied };
+  return { product: ranked[0].product, matches: [] };
 }
 function asksPrice(text) {
   return /\b(price|cost|how much|rate|mrp|selling price)\b/i.test(text);
@@ -113,16 +118,24 @@ function formatPrice(value) {
 function replyTo(text) {
   if (!catalogueReady) { addMessage("The product catalogue is still loading. Please try again in a moment.", "bot"); return; }
   const priceAsked = asksPrice(text);
-  let product = findProduct(text);
-  // A short follow-up such as “price?” refers to the last product discussed.
-  if (!product && priceAsked && lastProduct && !productQuery(text)) product = lastProduct;
+  const result = findProduct(text);
+  let product = result.product;
+
+  // A short follow-up such as “what is its price?” refers to the last product discussed.
+  if (!product && !result.matches.length && priceAsked && lastProduct && !productQuery(text)) {
+    product = lastProduct;
+  }
+
+  if (result.matches.length) {
+    lastProduct = null;
+    const options = result.matches.map(p => "• " + p.name).join("\n");
+    addMessage("I found more than one matching product. Please tell me which one you mean:\n" + options, "bot");
+    return;
+  }
+
   if (!product) {
-    const q = productQuery(text);
-    if (!q && lastProduct && priceAsked) product = lastProduct;
-    else {
-      addMessage("I couldn't find that product in our current catalogue. Please check the spelling of the product name or description and try again.", "bot");
-      return;
-    }
+    addMessage("I couldn't find that product in our current catalogue. Please check the spelling of the product name or description and try again.", "bot");
+    return;
   }
   lastProduct = product;
   if (priceAsked) addMessage("Yes, " + product.name + " is available.\n" + formatPrice(product.price), "bot");
