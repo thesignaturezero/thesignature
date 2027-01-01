@@ -40,7 +40,9 @@ function addMessage(text, who) {
 }
 function normalize(text) {
   return text.toLowerCase()
-    .replace(/\b(it|that|what|who|where|when|how|there|here|i|you|we|they|he|she)'(s|re|ve|ll|d|m)\b/g, "$1 $2")
+    // Remove apostrophes before tokenizing, so “it's” becomes “its”
+    // instead of the two tokens “it s”.
+    .replace(/'/g, "")
     .replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
 }
 function parseCatalogue(text) {
