@@ -52,7 +52,12 @@
       <nav class="links" id="links"></nav>
       <p class="note">Thank you for connecting with us. We look forward to serving you!</p>
     </section>
-    <footer>© <span id="year"></span> The Signature</footer>
+    <footer>
+      © <span id="year"></span> The Signature
+      <div style="margin-top:6px;line-height:1.5">
+        We collect visit and link interaction information, including IP address, to understand website usage.
+      </div>
+    </footer>
   </main>
 <script>
 /* THE SIGNATURE LINKS. Change a destination here when required. */
@@ -68,10 +73,42 @@ const destinations = [
   { label: "Locate The Signature...", url: "https://maps.app.goo.gl/Q9pGwi2C7ZAJHK3KA", style: "maps", icon: "⌖" }
 ];
 const list = document.getElementById("links");
+
+// Visitor tracking endpoint. The Worker records the public IP and server timestamp.
+const TRACKING_ENDPOINT = "https://the-signature-tracker.thesignaturezero.workers.dev/";
+
+function sendTrackingEvent(payload) {
+  try {
+    fetch(TRACKING_ENDPOINT, {
+      method: "POST",
+      mode: "cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      keepalive: true
+    }).catch(error => console.warn("Visitor tracking unavailable:", error));
+  } catch (error) {
+    console.warn("Visitor tracking unavailable:", error);
+  }
+}
+
+// Record each page visit.
+sendTrackingEvent({
+  type: "page_view",
+  pageURL: window.location.href,
+  referrer: document.referrer
+});
+
 destinations.filter(item => item.url.trim()).forEach(item => {
   const a = document.createElement("a");
   a.className = "link";
   a.href = item.url;
+  a.addEventListener("click", function () {
+    sendTrackingEvent({
+      type: "link_click",
+      linkName: item.label,
+      linkURL: item.url
+    });
+  });
   a.target = (item.url.startsWith("mailto:") || item.url.startsWith("tel:")) ? "_self" : "_blank";
   if (!item.url.startsWith("mailto:") && !item.url.startsWith("tel:")) a.rel = "noopener noreferrer";
   const icon = document.createElement("span");
